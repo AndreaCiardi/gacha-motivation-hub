@@ -1,0 +1,75 @@
+import type { QuoteItem } from "./types";
+
+export const QUOTES: readonly QuoteItem[] = [
+  // Comuni (30)
+  { id: 1, rarity: "common", text: "Iniziare in modo imperfetto vale sempre più che rimandare in cerca del momento giusto." },
+  { id: 2, rarity: "common", text: "Cinque minuti di lavoro vero oggi pesano più di due ore di buoni propositi." },
+  { id: 3, rarity: "common", text: "Non devi risolvere tutta la settimana adesso: concentra lo sguardo sul prossimo passo." },
+  { id: 4, rarity: "common", text: "La chiarezza arriva quasi sempre dopo la prima azione, raramente prima." },
+  { id: 5, rarity: "common", text: "Una piccola abitudine ripetuta con calma cambia più di un grande slancio isolato." },
+  { id: 6, rarity: "common", text: "Chiedere aiuto presto risparmia energia e apre strade che da soli non si vedono." },
+  { id: 7, rarity: "common", text: "Fermarti dieci minuti per respirare non rallenta la giornata: la rimette a fuoco." },
+  { id: 8, rarity: "common", text: "Quello che rimandi occupa più spazio mentale del tempo che serve per farlo." },
+  { id: 9, rarity: "common", text: "Scegli una cosa sola da finire bene prima di aprirne tre nuove." },
+  { id: 10, rarity: "common", text: "Ogni competenza solida è nata da tentativi goffi che nessuno ha applaudito." },
+  { id: 11, rarity: "common", text: "Misura i progressi rispetto a ieri, non rispetto alla vetrina degli altri." },
+  { id: 12, rarity: "common", text: "Un no detto con rispetto protegge il tempo per ciò che conta davvero." },
+  { id: 13, rarity: "common", text: "Quando il piano si complica, torna alla versione più semplice che funziona." },
+  { id: 14, rarity: "common", text: "La fatica di oggi è spesso solo il segnale che stai uscendo dal pilota automatico." },
+  { id: 15, rarity: "common", text: "Scrivi giù il dubbio: sulla carta quasi ogni problema perde metà del suo peso." },
+  { id: 16, rarity: "common", text: "La costanza silenziosa costruisce risultati che l'entusiasmo da solo non regge." },
+  { id: 17, rarity: "common", text: "Puoi cambiare ritmo senza abbandonare la direzione." },
+  { id: 18, rarity: "common", text: "Completare un compito piccolo riaccende la fiducia per affrontare quello grande." },
+  { id: 19, rarity: "common", text: "Non serve sentire ispirazione per aprire il file e scrivere la prima riga." },
+  { id: 20, rarity: "common", text: "Prenditi cura dell'energia prima che si esaurisca, non solo quando sei a terra." },
+  { id: 21, rarity: "common", text: "Ogni errore analizzato con onestà diventa una scorciatoia per il tentativo successivo." },
+  { id: 22, rarity: "common", text: "Mettere ordine nello spazio intorno a te libera attenzione dentro la testa." },
+  { id: 23, rarity: "common", text: "La pazienza non è attesa passiva: è continuare a lavorare mentre i semi crescono." },
+  { id: 24, rarity: "common", text: "Se una scelta ti fa crescere, è normale che all'inizio ti metta un po' a disagio." },
+  { id: 25, rarity: "common", text: "Dedica la prima ora del giorno a costruire, non a reagire alle richieste altrui." },
+  { id: 26, rarity: "common", text: "Chiudere ciò che è rimasto in sospeso vale quanto avviare un nuovo progetto." },
+  { id: 27, rarity: "common", text: "Anche una giornata storta ti lascia almeno una cosa concreta che hai gestito bene." },
+  { id: 28, rarity: "common", text: "Impara a distinguere ciò che è urgente da ciò che fa solo rumore." },
+  { id: 29, rarity: "common", text: "La fiducia in te cresce ogni volta che mantieni una piccola promessa fatta a te stesso." },
+  { id: 30, rarity: "common", text: "Riduci il traguardo di oggi finché non diventa abbastanza semplice da iniziare subito." },
+
+  // Rare (16)
+  { id: 31, rarity: "rare", text: "Il coraggio quotidiano non fa rumore: è presentarsi anche quando sarebbe facile sparire." },
+  { id: 32, rarity: "rare", text: "Smetti di aspettare il permesso per fare bene una cosa che già sai fare." },
+  { id: 33, rarity: "rare", text: "Ogni limite che riconosci con lucidità smette di guidarti di nascosto." },
+  { id: 34, rarity: "rare", text: "La qualità del tuo ascolto cambia le conversazioni più della brillantezza delle tue risposte." },
+  { id: 35, rarity: "rare", text: "Non sei in ritardo: stai percorrendo una strada che ha i suoi tempi e le sue curve." },
+  { id: 36, rarity: "rare", text: "Togliere il superfluo è spesso la mossa più ambiziosa che puoi fare." },
+  { id: 37, rarity: "rare", text: "Una decisione presa con calma e verificata nei fatti batte dieci intuizioni rimaste in aria." },
+  { id: 38, rarity: "rare", text: "Difendi la tua curiosità: è il modo più diretto per restare vivo nel lavoro e nella vita." },
+  { id: 39, rarity: "rare", text: "Quando il dubbio ti blocca, fai un esperimento piccolo invece di cercare una certezza totale." },
+  { id: 40, rarity: "rare", text: "Il riposo vero non è un premio da meritare alla fine: è parte del lavoro ben fatto." },
+  { id: 41, rarity: "rare", text: "Le persone giuste riconoscono la serietà prima ancora dei risultati eclatanti." },
+  { id: 42, rarity: "rare", text: "Trasforma il confronto in studio: osserva cosa funziona negli altri e adattalo al tuo stile." },
+  { id: 43, rarity: "rare", text: "Accettare un cambiamento prima che diventi inevitabile ti restituisce margine di scelta." },
+  { id: 44, rarity: "rare", text: "La precisione nei dettagli invisibili costruisce la solidità di tutto il resto." },
+  { id: 45, rarity: "rare", text: "Puoi essere gentile con gli altri senza rinunciare alla fermezza sui tuoi confini." },
+  { id: 46, rarity: "rare", text: "Quello che impari nei periodi lenti diventa il vantaggio decisivo quando tutto accelera." },
+
+  // Epiche (10)
+  { id: 47, rarity: "epic", text: "Non serve diventare un'altra persona per cambiare vita: basta usare meglio ciò che hai già costruito." },
+  { id: 48, rarity: "epic", text: "La vera libertà inizia quando smetti di negoziare con la paura ciò che sai essere giusto per te." },
+  { id: 49, rarity: "epic", text: "Ogni stagione difficile ti costringe a scoprire una forza che nei giorni facili non avresti mai testato." },
+  { id: 50, rarity: "epic", text: "Scegli progetti che ti rendano fiero del processo, non solo dell'applauso finale." },
+  { id: 51, rarity: "epic", text: "La disciplina più matura non è rigidità: è sapere esattamente perché stai facendo uno sforzo." },
+  { id: 52, rarity: "epic", text: "Un cambio di rotta onesto vale molto più della testardaggine su una strada che non è più tua." },
+  { id: 53, rarity: "epic", text: "Quando costruisci valore reale con continuità, le occasioni smettono di sembrare colpi di fortuna." },
+  { id: 54, rarity: "epic", text: "Il tempo passa comunque: tanto vale impiegarlo in qualcosa che fra cinque anni ringrazierai di aver iniziato." },
+  { id: 55, rarity: "epic", text: "La serenità non è assenza di imprevisti, ma la certezza di saperli affrontare uno alla volta." },
+  { id: 56, rarity: "epic", text: "Ogni porta chiusa con chiarezza libera l'energia necessaria per aprirne una che ti assomiglia." },
+
+  // Leggendarie (4)
+  { id: 57, rarity: "legendary", text: "Ciò che fai ogni giorno quando nessuno guarda disegna in silenzio la persona che diventerai." },
+  { id: 58, rarity: "legendary", text: "Non cercare una vita senza peso: costruisci spalle abbastanza salde da portare ciò che ami." },
+  { id: 59, rarity: "legendary", text: "Il momento in cui smetti di aspettare di sentirti pronto è il giorno in cui cominci davvero a guidare la tua storia." },
+  { id: 60, rarity: "legendary", text: "La grandezza di una giornata non sta in quanto corri, ma nella presenza piena che porti in ciò che scegli." },
+] as const;
+
+export const QUOTES_BY_ID: ReadonlyMap<number, QuoteItem> = new Map(
+  QUOTES.map((quote) => [quote.id, quote]),
+);
