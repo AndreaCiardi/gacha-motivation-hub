@@ -190,6 +190,29 @@
   color: var(--color-foreground);
 }
 
+/* Both navigation panels stay in the right-hand area below the controls. */
+@utility gacha-side-panel {
+  position: fixed;
+  z-index: 40;
+  top: 11rem;
+  right: 1rem;
+  bottom: 1rem;
+  left: 1rem;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+
+  @media (min-width: 1024px) {
+    top: 5.25rem;
+    right: 2rem;
+    bottom: 2rem;
+    left: auto;
+    width: calc((100vw - 4rem) / 3);
+  }
+}
+
 /*
  * One shared control style: mono uppercase label, 1px border, identical box
  * metrics, identical hover and visible keyboard focus. Variants only swap the

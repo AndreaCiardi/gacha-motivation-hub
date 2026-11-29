@@ -29,21 +29,16 @@ const STEPS = [
 
 export function HowItWorksModal({ reducedMotion, onClose }: HowItWorksModalProps) {
   return (
-    <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-foreground/20 p-4 sm:p-8"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="how-it-works-title"
-    >
-      <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
-      <motion.div
+      <motion.aside
+        role="dialog"
+        aria-labelledby="how-it-works-title"
         initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
         transition={{ duration: 0.22 }}
-        className="gacha-panel relative z-10 max-h-[90dvh] w-full max-w-2xl overflow-y-auto p-6 sm:p-8"
+        className="gacha-side-panel flex flex-col"
       >
-        <div className="flex items-center justify-between border-b border-border pb-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-border bg-surface px-6 py-4">
           <h2 id="how-it-works-title" className="text-xl font-semibold tracking-tight text-foreground">
             Come funziona
           </h2>
@@ -57,8 +52,9 @@ export function HowItWorksModal({ reducedMotion, onClose }: HowItWorksModalProps
           </button>
         </div>
 
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6">
         {/* Three steps */}
-        <ol className="mt-6 grid gap-4 sm:grid-cols-3">
+        <ol className="mt-6 grid gap-4">
           {STEPS.map((step) => (
             <li key={step.num} className="border border-border bg-background p-4">
               <span className="font-mono text-xs text-muted-foreground">{step.num}</span>
@@ -73,7 +69,7 @@ export function HowItWorksModal({ reducedMotion, onClose }: HowItWorksModalProps
           <h3 className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
             Rarità e probabilità
           </h3>
-          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-2">
             {RARITY_ORDER.map((rarity) => {
               const meta = RARITY_META[rarity];
               return (
@@ -96,7 +92,7 @@ export function HowItWorksModal({ reducedMotion, onClose }: HowItWorksModalProps
           La collezione è salvata solo in questo browser. La nuova pallina si sblocca ogni giorno a
           mezzanotte (ora locale).
         </p>
-      </motion.div>
-    </div>
+        </div>
+      </motion.aside>
   );
 }

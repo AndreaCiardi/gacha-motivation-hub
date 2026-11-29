@@ -59,17 +59,14 @@ export function CollectionDrawer({ reducedMotion, onClose }: CollectionDrawerPro
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-foreground/20">
-      <div className="flex-1" onClick={onClose} aria-hidden="true" />
       <motion.aside
         role="dialog"
-        aria-modal="true"
         aria-label="Collezione frasi"
-        initial={reducedMotion ? { opacity: 0 } : { x: 420 }}
+        initial={reducedMotion ? { opacity: 0 } : { x: 12, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
-        exit={reducedMotion ? { opacity: 0 } : { x: 420 }}
+        exit={reducedMotion ? { opacity: 0 } : { x: 12, opacity: 0 }}
         transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-        className="flex h-full w-full flex-col border-l border-border bg-background lg:w-[420px]"
+        className="gacha-side-panel flex flex-col"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border bg-surface px-6 py-4">
@@ -158,7 +155,7 @@ export function CollectionDrawer({ reducedMotion, onClose }: CollectionDrawerPro
         )}
 
         {/* Scrollable 60-slot grid */}
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5">
           {collection.length === 0 && (
             <div className="mb-5 border border-border bg-surface px-4 py-4 text-center">
               <p className="text-sm font-medium text-foreground">La tua prima pallina ti aspetta</p>
@@ -221,6 +218,5 @@ export function CollectionDrawer({ reducedMotion, onClose }: CollectionDrawerPro
           </div>
         </div>
       </motion.aside>
-    </div>
   );
 }
