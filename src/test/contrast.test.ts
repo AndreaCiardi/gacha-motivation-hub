@@ -35,9 +35,10 @@ function relativeLuminance([L, C, H]: [number, number, number]): number {
     const x = Math.min(1, Math.max(0, v));
     return x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055;
   };
-  const [r, g, bl] = rgb.map(gamma);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
-}
+  const r = gamma(rgb[0] ?? 0);
+  const g = gamma(rgb[1] ?? 0);
+  const bl = gamma(rgb[2] ?? 0);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * bl;}
 
 function contrast(a: [number, number, number], b: [number, number, number]): number {
   const la = relativeLuminance(a);
