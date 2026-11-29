@@ -51,7 +51,7 @@ export function HowItWorksModal({ reducedMotion, onClose }: HowItWorksModalProps
             type="button"
             onClick={onClose}
             aria-label="Chiudi finestra"
-            className="flex h-8 w-8 items-center justify-center border border-border bg-background text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+            className="gacha-btn-icon"
           >
             <X className="h-4 w-4" />
           </button>

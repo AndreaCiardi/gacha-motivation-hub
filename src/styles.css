@@ -73,6 +73,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-surface: var(--surface);
+  --color-wordmark: var(--wordmark);
   --color-rarity-common: var(--rarity-common);
   --color-rarity-rare: var(--rarity-rare);
   --color-rarity-epic: var(--rarity-epic);
@@ -83,6 +84,8 @@
   --radius: 0px;
   --background: oklch(0.958 0.007 85);
   --surface: oklch(0.978 0.005 85);
+  /* Decorative wordmark: a shade darker than the background */
+  --wordmark: oklch(0.888 0.008 85);
   --foreground: oklch(0.191 0 0);
   --card: oklch(0.978 0.005 85);
   --card-foreground: oklch(0.191 0 0);
@@ -93,7 +96,8 @@
   --secondary: oklch(0.922 0.008 85);
   --secondary-foreground: oklch(0.191 0 0);
   --muted: oklch(0.922 0.008 85);
-  --muted-foreground: oklch(0.471 0.007 85);
+  /* Darkened until it clears WCAG AA on both --background and --surface */
+  --muted-foreground: oklch(0.28 0.012 85);
   --accent: oklch(0.922 0.008 85);
   --accent-foreground: oklch(0.191 0 0);
   --destructive: oklch(0.54 0.21 27);
@@ -123,6 +127,7 @@
 .dark {
   color-scheme: dark;
   --background: oklch(0.129 0.042 264.695);
+  --wordmark: oklch(0.185 0.042 264.695);
   --foreground: oklch(0.984 0.003 247.858);
   --card: oklch(0.208 0.042 265.755);
   --card-foreground: oklch(0.984 0.003 247.858);
@@ -185,19 +190,27 @@
   color: var(--color-foreground);
 }
 
+/*
+ * One shared control style: mono uppercase label, 1px border, identical box
+ * metrics, identical hover and visible keyboard focus. Variants only swap the
+ * fill (outline / filled / square icon) and never the metrics.
+ */
 @utility gacha-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 2.75rem;
   border: 1px solid var(--color-border);
   background-color: var(--color-surface);
   color: var(--color-foreground);
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  letter-spacing: 0.04em;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1;
   text-transform: uppercase;
-  padding: 0.5rem 0.875rem;
+  padding: 0.625rem 1rem;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease;
 
@@ -206,8 +219,15 @@
     color: var(--color-primary-foreground);
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--color-foreground);
+    outline-offset: 2px;
+  }
+
   &:disabled {
-    opacity: 0.45;
+    background-color: var(--color-muted);
+    color: var(--color-muted-foreground);
+    border-color: var(--color-muted-foreground);
     cursor: not-allowed;
   }
 }
@@ -217,15 +237,17 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 2.75rem;
   border: 1px solid var(--color-border);
   background-color: var(--color-primary);
   color: var(--color-primary-foreground);
   font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.06em;
+  line-height: 1;
   text-transform: uppercase;
-  padding: 0.75rem 1.5rem;
+  padding: 0.625rem 1rem;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease;
 
@@ -234,10 +256,72 @@
     color: var(--color-foreground);
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--color-foreground);
+    outline-offset: 2px;
+  }
+
   &:disabled {
     background-color: var(--color-muted);
     color: var(--color-muted-foreground);
     border-color: var(--color-muted-foreground);
     cursor: not-allowed;
   }
+}
+
+/* Square icon-only control: same border, hover and focus, no text label */
+@utility gacha-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-primary);
+    color: var(--color-primary-foreground);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-foreground);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    background-color: var(--color-muted);
+    color: var(--color-muted-foreground);
+    border-color: var(--color-muted-foreground);
+    cursor: not-allowed;
+  }
+}
+
+/* Status box: the same box as a control, non-interactive */
+@utility gacha-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  padding: 0.625rem 1rem;
 }

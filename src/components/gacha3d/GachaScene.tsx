@@ -16,7 +16,6 @@ import type { MachinePhase, Rarity } from "@/gacha/types";
 import { Capsule } from "./Capsule";
 import { GachaMachine, type MachineAnimRef } from "./GachaMachine";
 
-const SCENE_BG = "#F4F2ED";
 const TRAY_POS = new THREE.Vector3(0, -1.16, 0.84);
 const CHUTE_POS = new THREE.Vector3(0, -1.08, 0.48);
 const DRAG_THRESHOLD_PX = 5;
@@ -342,7 +341,6 @@ function SceneContent({ reducedMotion, onFlash, onFirstFrame }: SceneContentProp
 
   return (
     <>
-      <color attach="background" args={[SCENE_BG]} />
       <PerspectiveCamera makeDefault position={[0, 1.4, 9.8]} fov={30} near={0.1} far={50} />
 
       <OrbitControls
@@ -415,7 +413,7 @@ function SceneContent({ reducedMotion, onFlash, onFirstFrame }: SceneContentProp
             <button
               type="button"
               onClick={startOpening}
-              className="whitespace-nowrap border border-border bg-primary px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-primary-foreground transition-colors hover:bg-surface hover:text-foreground"
+              className="gacha-btn-primary whitespace-nowrap"
             >
               Clicca per aprire
             </button>
@@ -470,7 +468,7 @@ export default function GachaScene({ reducedMotion, onFlash }: GachaSceneProps) 
         shadows
         dpr={[1, 2]}
         frameloop={tabVisible ? "always" : "demand"}
-        gl={{ antialias: true, powerPreference: "high-performance", alpha: false }}
+        gl={{ antialias: true, powerPreference: "high-performance", alpha: true }}
       >
         <SceneContent
           reducedMotion={reducedMotion}

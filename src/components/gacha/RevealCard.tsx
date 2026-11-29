@@ -69,9 +69,9 @@ export function RevealCard({ quote, openedAt, reducedMotion, onClose }: RevealCa
                 type="button"
                 onClick={onClose}
                 aria-label="Chiudi card"
-                className="flex h-7 w-7 items-center justify-center border border-border bg-surface text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                className="gacha-btn-icon"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
           </div>

@@ -206,6 +206,16 @@ export function GachaApp() {
 
   return (
     <main className="relative h-[100dvh] w-screen overflow-hidden bg-background text-foreground select-none">
+      {/* Wordmark: decorative, painted under the 3D canvas */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+      >
+        <span className="whitespace-nowrap font-sans text-[clamp(3.5rem,20vw,18rem)] font-bold uppercase leading-none tracking-[-0.045em] text-wordmark">
+          Capsula
+        </span>
+      </div>
+
       {/* 3D Canvas (lazy-loaded client-only) or 2D fallback */}
       {clientMounted &&
         (webglAvailable ? (
@@ -241,10 +251,8 @@ export function GachaApp() {
         {/* Top Bar */}
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="pointer-events-auto max-w-xs">
-            <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-              CAPSULA
-            </h1>
-            <p className="mt-1 text-xs leading-snug text-muted-foreground sm:text-sm">
+            <h1 className="sr-only">CAPSULA — macchinetta gacha motivazionale</h1>
+            <p className="text-xs leading-snug text-muted-foreground sm:text-sm">
               Una frase motivazionale al giorno. Collezionale tutte e 60.
             </p>
           </div>
@@ -272,7 +280,7 @@ export function GachaApp() {
               onClick={toggleMute}
               aria-label={muted ? "Attiva audio" : "Disattiva audio"}
               aria-pressed={!muted}
-              className="gacha-btn px-2.5"
+              className="gacha-btn"
               title={muted ? "Audio disattivato" : "Audio attivo"}
             >
               {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
@@ -293,8 +301,8 @@ export function GachaApp() {
 
         {/* Bottom-Center Status + Countdown + Accessible Primary Action */}
         <footer className="pointer-events-auto mx-auto flex w-full max-w-lg flex-col items-center gap-3 text-center">
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border border-border bg-surface px-4 py-2">
-            <span className="text-xs font-medium text-foreground sm:text-sm">
+          <div className="gacha-status flex-wrap gap-x-4 gap-y-1">
+            <span>
               {phase === "used"
                 ? `Hai già aperto la pallina di oggi. Prossima tra ${countdownText}`
                 : phase === "revealed"
@@ -303,7 +311,7 @@ export function GachaApp() {
             </span>
             {phase !== "used" && phase !== "allCollected" && (
               <span
-                className="border-l border-border pl-4 font-mono text-xs text-muted-foreground"
+                className="border-l border-border pl-4 text-muted-foreground"
                 aria-label={`Tempo al rinnovo giornaliero: ${countdownText}`}
               >
                 {countdownText}

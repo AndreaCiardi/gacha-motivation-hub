@@ -43,7 +43,7 @@ export function GachaFallback2D() {
 
   return (
     <div
-      className="fixed inset-0 flex flex-col items-center justify-center bg-background px-4"
+      className="fixed inset-0 flex flex-col items-center justify-center px-4"
       data-scene-ready="true"
     >
       <p className="mb-4 border border-border bg-surface px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">

@@ -25,7 +25,7 @@ function DevDebugPanelInner() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="border border-border bg-surface px-2.5 py-1 uppercase tracking-wider text-foreground hover:bg-primary hover:text-primary-foreground"
+          className="gacha-btn"
         >
           DEV · {phase}
         </button>
@@ -36,9 +36,10 @@ function DevDebugPanelInner() {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="px-1 text-muted-foreground hover:text-foreground"
+              aria-label="Chiudi pannello debug"
+              className="gacha-btn-icon"
             >
-              [×]
+              ×
             </button>
           </div>
           <div className="mt-2 space-y-2">
@@ -70,14 +71,14 @@ function DevDebugPanelInner() {
               <button
                 type="button"
                 onClick={devSimulateNextDay}
-                className="border border-border bg-background px-2 py-1 text-[10px] uppercase hover:bg-primary hover:text-primary-foreground"
+                className="gacha-btn"
               >
                 +1 Giorno
               </button>
               <button
                 type="button"
                 onClick={devResetData}
-                className="border border-border bg-background px-2 py-1 text-[10px] uppercase hover:bg-primary hover:text-primary-foreground"
+                className="gacha-btn"
               >
                 Azzera dati
               </button>
@@ -85,7 +86,7 @@ function DevDebugPanelInner() {
             <button
               type="button"
               onClick={devFillAlmostAll}
-              className="w-full border border-border bg-background px-2 py-1 text-[10px] uppercase hover:bg-primary hover:text-primary-foreground"
+              className="gacha-btn w-full"
             >
               Riempi 59/60 (test fine)
             </button>

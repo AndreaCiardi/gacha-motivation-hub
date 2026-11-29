@@ -83,7 +83,7 @@ export function CollectionDrawer({ reducedMotion, onClose }: CollectionDrawerPro
             type="button"
             onClick={onClose}
             aria-label="Chiudi collezione"
-            className="flex h-8 w-8 items-center justify-center border border-border bg-background text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+            className="gacha-btn-icon"
           >
             <X className="h-4 w-4" />
           </button>
@@ -107,7 +107,7 @@ export function CollectionDrawer({ reducedMotion, onClose }: CollectionDrawerPro
         </div>
 
         {/* Filters */}
-        <div className="flex flex-wrap gap-1.5 border-b border-border px-6 py-3">
+        <div className="flex flex-wrap gap-2 border-b border-border px-6 py-3">
           {(["all", ...RARITY_ORDER] as const).map((value) => {
             const active = filter === value;
             const label = value === "all" ? "Tutte" : RARITY_META[value].pluralLabel;
@@ -117,11 +117,7 @@ export function CollectionDrawer({ reducedMotion, onClose }: CollectionDrawerPro
                 type="button"
                 onClick={() => setFilter(value)}
                 aria-pressed={active}
-                className={`border border-border px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider transition-colors ${
-                  active
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-surface text-foreground hover:bg-muted"
-                }`}
+                className={active ? "gacha-btn-primary" : "gacha-btn"}
               >
                 {label}
               </button>
@@ -137,7 +133,7 @@ export function CollectionDrawer({ reducedMotion, onClose }: CollectionDrawerPro
               <button
                 type="button"
                 onClick={() => setSelectedId(null)}
-                className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                className="gacha-btn"
               >
                 Chiudi dettaglio
               </button>
@@ -152,7 +148,7 @@ export function CollectionDrawer({ reducedMotion, onClose }: CollectionDrawerPro
               <button
                 type="button"
                 onClick={() => handleCopy(selectedQuote.id, selectedQuote.text)}
-                className="inline-flex items-center gap-1 border border-border bg-background px-2 py-1 text-[10px] uppercase tracking-wider text-foreground hover:bg-primary hover:text-primary-foreground"
+                className="gacha-btn"
               >
                 {copiedId === selectedQuote.id ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                 <span>{copiedId === selectedQuote.id ? "Copiata" : "Copia"}</span>
@@ -191,7 +187,7 @@ export function CollectionDrawer({ reducedMotion, onClose }: CollectionDrawerPro
                     <span className="text-center font-mono text-lg text-muted-foreground" aria-hidden="true">
                       ?
                     </span>
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground/70">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
                       Da scoprire
                     </span>
                   </div>
