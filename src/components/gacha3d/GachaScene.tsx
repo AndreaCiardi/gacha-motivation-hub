@@ -24,6 +24,7 @@ interface SceneContentProps {
   reducedMotion: boolean;
   onFlash: (rarity: Rarity | null) => void;
   onFirstFrame: () => void;
+  theme?: "light" | "dark";
 }
 
 function steppedKnobAngle(tNorm: number): number {
@@ -71,7 +72,7 @@ function GroundContactShadow() {
   );
 }
 
-function SceneContent({ reducedMotion, onFlash, onFirstFrame }: SceneContentProps) {
+function SceneContent({ reducedMotion, onFlash, onFirstFrame, theme = "light" }: SceneContentProps) {
   const phase = useGachaStore((s) => s.phase);
   const activeQuote = useGachaStore((s) => s.activeQuote);
   const collectionLength = useGachaStore((s) => s.collection.length);
@@ -368,6 +369,7 @@ function SceneContent({ reducedMotion, onFlash, onFirstFrame }: SceneContentProp
       </Environment>
 
       <GachaMachine
+        theme={theme}
         animRef={animRef}
         knobEnabled={phase === "available"}
         reducedMotion={reducedMotion}
@@ -441,9 +443,10 @@ function SceneContent({ reducedMotion, onFlash, onFirstFrame }: SceneContentProp
 export interface GachaSceneProps {
   reducedMotion: boolean;
   onFlash: (rarity: Rarity | null) => void;
+  theme?: "light" | "dark";
 }
 
-export default function GachaScene({ reducedMotion, onFlash }: GachaSceneProps) {
+export default function GachaScene({ reducedMotion, onFlash, theme = "light" }: GachaSceneProps) {
   const markSceneReady = useGachaStore((s) => s.markSceneReady);
   const [tabVisible, setTabVisible] = useState(true);
   const [domReady, setDomReady] = useState(false);
@@ -471,6 +474,7 @@ export default function GachaScene({ reducedMotion, onFlash }: GachaSceneProps) 
         gl={{ antialias: true, powerPreference: "high-performance", alpha: true }}
       >
         <SceneContent
+          theme={theme}
           reducedMotion={reducedMotion}
           onFlash={onFlash}
           onFirstFrame={handleFirstFrame}

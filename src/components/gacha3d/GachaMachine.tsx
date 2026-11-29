@@ -19,12 +19,29 @@ export interface GachaMachineProps {
   knobEnabled: boolean;
   reducedMotion: boolean;
   onKnobActivate: () => void;
+  theme?: "light" | "dark";
 }
 
-const BODY_COLOR = "#F9F7F2";
-const ACCENT_SURFACE = "#ECEAE4";
-const DARK_RECESS = "#1E1E1D";
-const LINE_COLOR = "#141414";
+const LIGHT_PALETTE = {
+  body: "#F9F7F2",
+  accent: "#ECEAE4",
+  recess: "#1E1E1D",
+  line: "#141414",
+  knobDisabled: "#DDDAD3",
+  dome: "#FAF8F4",
+  topCap: "#FFFFFF",
+} as const;
+
+const DARK_PALETTE = {
+  body: "#1E2433",
+  accent: "#272F42",
+  recess: "#0B0E17",
+  line: "#64748B",
+  knobDisabled: "#171C28",
+  dome: "#2A3347",
+  topCap: "#272F42",
+} as const;
+
 const DRAG_THRESHOLD_PX = 5;
 
 export function GachaMachine({
@@ -32,7 +49,13 @@ export function GachaMachine({
   knobEnabled,
   reducedMotion,
   onKnobActivate,
+  theme = "light",
 }: GachaMachineProps) {
+  const palette = theme === "dark" ? DARK_PALETTE : LIGHT_PALETTE;
+  const BODY_COLOR = palette.body;
+  const ACCENT_SURFACE = palette.accent;
+  const DARK_RECESS = palette.recess;
+  const LINE_COLOR = palette.line;
   const knobGroupRef = useRef<THREE.Group>(null);
   const flapGroupRef = useRef<THREE.Group>(null);
   const lowerInstRef = useRef<THREE.InstancedMesh>(null);
@@ -214,12 +237,12 @@ export function GachaMachine({
       <group name="Capsules">
         <instancedMesh ref={lowerInstRef} args={[undefined, undefined, domeCapsules.length]} castShadow>
           <sphereGeometry args={[CAPSULE_RADIUS, 16, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} />
-          <meshStandardMaterial color="#FFFFFF" roughness={0.62} metalness={0.08} />
+          <meshStandardMaterial color={palette.topCap} roughness={0.62} metalness={0.08} />
         </instancedMesh>
         <instancedMesh ref={upperInstRef} args={[undefined, undefined, domeCapsules.length]}>
           <sphereGeometry args={[CAPSULE_RADIUS * 1.005, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
           <meshStandardMaterial
-            color="#FAF8F4"
+            color={palette.dome}
             transparent
             opacity={0.48}
             roughness={0.3}
@@ -282,7 +305,7 @@ export function GachaMachine({
           <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
             <cylinderGeometry args={[0.26, 0.26, 0.08, 32]} />
             <meshStandardMaterial
-              color={knobEnabled ? BODY_COLOR : "#DDDAD3"}
+              color={knobEnabled ? BODY_COLOR : palette.knobDisabled}
               roughness={0.85}
             />
             <Edges threshold={15} color={LINE_COLOR} />
@@ -295,7 +318,7 @@ export function GachaMachine({
           <mesh position={[0, 0, 0.08]} castShadow>
             <boxGeometry args={[0.46, 0.1, 0.11]} />
             <meshStandardMaterial
-              color={knobEnabled ? BODY_COLOR : "#DDDAD3"}
+              color={knobEnabled ? BODY_COLOR : palette.knobDisabled}
               roughness={0.85}
             />
             <Edges threshold={15} color={LINE_COLOR} />

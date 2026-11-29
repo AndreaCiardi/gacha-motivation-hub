@@ -1,4 +1,4 @@
-import { Volume2, VolumeX } from "lucide-react";
+import { Moon, Sun, Volume2, VolumeX } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Component, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 
@@ -6,6 +6,7 @@ import { formatCountdown, getSecondsUntilMidnight } from "@/gacha/draw";
 import { subscribeCrossTabSync } from "@/gacha/storage";
 import { useGachaStore } from "@/gacha/store";
 import { RARITY_META, TOTAL_QUOTES, type Rarity } from "@/gacha/types";
+import { useTheme } from "@/hooks/useTheme";
 import { CollectionDrawer } from "./CollectionDrawer";
 import { DevDebugPanel } from "./DevDebugPanel";
 import { GachaFallback2D } from "./GachaFallback2D";
@@ -20,7 +21,7 @@ function detectWebGLSupport(): boolean {
     const canvas = document.createElement("canvas");
     return Boolean(
       window.WebGLRenderingContext &&
-        (canvas.getContext("webgl2") || canvas.getContext("webgl")),
+      (canvas.getContext("webgl2") || canvas.getContext("webgl")),
     );
   } catch {
     return false;
@@ -77,6 +78,7 @@ export function GachaApp() {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [countdownText, setCountdownText] = useState("00:00:00");
   const [flashRarity, setFlashRarity] = useState<Rarity | null>(null);
+  const { theme, toggleTheme } = useTheme();
 
   // Client-only boot: storage, WebGL check, reduced-motion listener, cross-tab sync
   useEffect(() => {
@@ -219,13 +221,13 @@ export function GachaApp() {
       {/* 3D Canvas (lazy-loaded client-only) or 2D fallback */}
       {clientMounted &&
         (webglAvailable ? (
-          <SceneErrorBoundary fallback={<GachaFallback2D />}>
+          <SceneErrorBoundary fallback={<GachaFallback2D theme={theme} />}>
             <Suspense fallback={<LoadingOverlay />}>
-              <LazyGachaScene reducedMotion={reducedMotion} onFlash={setFlashRarity} />
+              <LazyGachaScene reducedMotion={reducedMotion} onFlash={setFlashRarity} theme={theme} />
             </Suspense>
           </SceneErrorBoundary>
         ) : (
-          <GachaFallback2D />
+          <GachaFallback2D theme={theme} />
         ))}
 
       {/* Loading outline silhouette until first 3D frame */}
@@ -253,7 +255,7 @@ export function GachaApp() {
           <div className="pointer-events-auto max-w-xs">
             <h1 className="sr-only">CAPSULA — macchinetta gacha motivazionale</h1>
             <p className="text-xs leading-snug text-muted-foreground sm:text-sm">
-              Una frase motivazionale al giorno. Collezionale tutte e 60.
+              Una frase motivazionale al giorno collezionabile.
             </p>
           </div>
 
@@ -266,14 +268,14 @@ export function GachaApp() {
               onClick={() => setCollectionOpen(true)}
               className="gacha-btn"
             >
-              Collezione ({collection.length}/{TOTAL_QUOTES})
+              Collezione completa ({collection.length}/{TOTAL_QUOTES})
             </button>
             <button
               type="button"
               onClick={() => setHowItWorksOpen(true)}
               className="gacha-btn"
             >
-              Come funziona
+              funzionamento
             </button>
             <button
               type="button"
@@ -283,8 +285,9 @@ export function GachaApp() {
               className="gacha-btn"
               title={muted ? "Audio disattivato" : "Audio attivo"}
             >
+
               {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-              <span className="hidden sm:inline">{muted ? "Off" : "On"}</span>
+              <span className="hidden sm:inline">audio {muted ? "Off" : "On"}</span>
             </button>
           </nav>
         </header>
@@ -322,6 +325,23 @@ export function GachaApp() {
           <div className="flex items-center justify-center gap-2">{renderPrimaryAction()}</div>
         </footer>
       </div>
+
+      {/* Bottom-Right Theme Switcher */}
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={theme === "dark" ? "Attiva tema chiaro" : "Attiva tema scuro"}
+        aria-pressed={theme === "dark"}
+        title={theme === "dark" ? "Attiva tema chiaro" : "Attiva tema scuro"}
+        className="gacha-btn fixed right-4 bottom-4 z-20 sm:right-8 sm:bottom-8"
+      >
+        {theme === "dark" ? (
+          <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+        ) : (
+          <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+        )}
+        <span className="hidden sm:inline">{theme === "dark" ? "Chiaro" : "Scuro"}</span>
+      </button>
 
       {/* Screen-reader live region */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
