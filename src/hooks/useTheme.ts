@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
+
+import { runInkThemeTransition, type InkOrigin } from "@/lib/inkTransition";
 
 export type Theme = "light" | "dark";
 
@@ -18,22 +21,46 @@ function getInitialTheme(): Theme {
   return "light";
 }
 
+function applyThemeToDom(next: Theme) {
+  document.documentElement.classList.toggle("dark", next === "dark");
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, next);
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
 
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle("dark", theme === "dark");
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch {
-      // Ignore storage access errors
-    }
+    applyThemeToDom(theme);
   }, [theme]);
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-  };
+  const toggleTheme = useCallback(
+    (options?: { origin?: InkOrigin; reducedMotion?: boolean }) => {
+      const nextTheme: Theme = theme === "dark" ? "light" : "dark";
+      const commitTheme = () => {
+        applyThemeToDom(nextTheme);
+        flushSync(() => {
+          setTheme(nextTheme);
+        });
+      };
+
+      if (!options?.origin) {
+        commitTheme();
+        return;
+      }
+
+      runInkThemeTransition({
+        origin: options.origin,
+        reducedMotion: options.reducedMotion ?? false,
+        targetTheme: nextTheme,
+        commitTheme,
+      });
+    },
+    [theme],
+  );
 
   return { theme, toggleTheme };
 }

@@ -349,3 +349,28 @@
   text-transform: uppercase;
   padding: 0.625rem 1rem;
 }
+
+/* Ink blot theme transition (View Transitions API) */
+html.ink-theme-transition *,
+html.ink-theme-transition *::before,
+html.ink-theme-transition *::after {
+  transition-duration: 0s !important;
+}
+
+html.ink-theme-transition::view-transition-old(root),
+html.ink-theme-transition::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.ink-theme-transition::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.ink-theme-transition::view-transition-new(root) {
+  z-index: 2;
+  mask-image: var(--ink-mask-image);
+  mask-repeat: no-repeat;
+  -webkit-mask-image: var(--ink-mask-image);
+  -webkit-mask-repeat: no-repeat;
+}

@@ -1,6 +1,15 @@
 import { Moon, Sun, Volume2, VolumeX } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { Component, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 
 import { formatCountdown, getSecondsUntilMidnight } from "@/gacha/draw";
 import { subscribeCrossTabSync } from "@/gacha/storage";
@@ -79,6 +88,15 @@ export function GachaApp() {
   const [countdownText, setCountdownText] = useState("00:00:00");
   const [flashRarity, setFlashRarity] = useState<Rarity | null>(null);
   const { theme, toggleTheme } = useTheme();
+
+  const handleThemeToggle = (e: MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const isPointerClick = e.clientX !== 0 || e.clientY !== 0;
+    const origin = isPointerClick
+      ? { x: e.clientX, y: e.clientY }
+      : { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    toggleTheme({ origin, reducedMotion });
+  };
 
   // Client-only boot: storage, WebGL check, reduced-motion listener, cross-tab sync
   useEffect(() => {
@@ -329,7 +347,7 @@ export function GachaApp() {
       {/* Bottom-Right Theme Switcher */}
       <button
         type="button"
-        onClick={toggleTheme}
+        onClick={handleThemeToggle}
         aria-label={theme === "dark" ? "Attiva tema chiaro" : "Attiva tema scuro"}
         aria-pressed={theme === "dark"}
         title={theme === "dark" ? "Attiva tema chiaro" : "Attiva tema scuro"}
