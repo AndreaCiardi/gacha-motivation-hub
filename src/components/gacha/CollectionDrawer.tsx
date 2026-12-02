@@ -160,7 +160,7 @@ export function CollectionDrawer({ reducedMotion, onClose }: CollectionDrawerPro
             <div className="mb-5 border border-border bg-surface px-4 py-4 text-center">
               <p className="text-sm font-medium text-foreground">La tua prima pallina ti aspetta</p>
               <p className="mt-1 font-mono text-[11px] text-muted-foreground">
-                Gira la manopola per sbloccare il primo slot della collezione.
+                Gira l'ingranaggio per sbloccare il primo slot della collezione.
               </p>
             </div>
           )}

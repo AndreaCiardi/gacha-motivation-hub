@@ -1,16 +1,17 @@
 import type { Rarity } from "./types";
 
+/** Synthesised wooden sound set: no audio files to upload. */
 class GachaAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private muted = false;
   private unlocked = false;
+  private rollGain: GainNode | null = null;
 
   public setMuted(muted: boolean): void {
     this.muted = muted;
     if (this.masterGain && this.ctx) {
-      const now = this.ctx.currentTime;
-      this.masterGain.gain.setTargetAtTime(muted ? 0 : 0.36, now, 0.02);
+      this.masterGain.gain.setTargetAtTime(muted ? 0 : 0.45, this.ctx.currentTime, 0.02);
     }
   }
 
@@ -18,9 +19,7 @@ class GachaAudioEngine {
     if (typeof window === "undefined") return;
     this.unlocked = true;
     const ctx = this.ensureContext();
-    if (ctx && ctx.state === "suspended") {
-      void ctx.resume();
-    }
+    if (ctx && ctx.state === "suspended") void ctx.resume();
   }
 
   private ensureContext(): AudioContext | null {
@@ -32,7 +31,7 @@ class GachaAudioEngine {
       if (!AudioCtx) return null;
       const ctx = new AudioCtx();
       const master = ctx.createGain();
-      master.gain.value = this.muted ? 0 : 0.36;
+      master.gain.value = this.muted ? 0 : 0.45;
       const limiter = ctx.createDynamicsCompressor();
       limiter.threshold.value = -10;
       limiter.knee.value = 12;
@@ -42,9 +41,7 @@ class GachaAudioEngine {
       this.ctx = ctx;
       this.masterGain = master;
     }
-    if (this.ctx.state === "suspended") {
-      void this.ctx.resume();
-    }
+    if (this.ctx.state === "suspended") void this.ctx.resume();
     return this.ctx;
   }
 
@@ -53,161 +50,130 @@ class GachaAudioEngine {
     return this.ensureContext() !== null;
   }
 
-  public playHover(): void {
-    if (!this.isPlayable() || !this.ctx || !this.masterGain) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(1180, now);
-    osc.frequency.exponentialRampToValueAtTime(640, now + 0.028);
-    gain.gain.setValueAtTime(0.08, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
-    osc.connect(gain);
-    gain.connect(this.masterGain);
-    osc.start(now);
-    osc.stop(now + 0.035);
+  /** Cuts the rolling sound, for example when the path is skipped. */
+  public stopRoll(): void {
+    if (!this.ctx || !this.rollGain) return;
+    this.rollGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.04);
+    this.rollGain = null;
   }
 
-  public playKnobClick(stepIndex = 0): void {
-    if (!this.isPlayable() || !this.ctx || !this.masterGain) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    const baseFreq = 260 + stepIndex * 28;
-    osc.type = "square";
-    osc.frequency.setValueAtTime(baseFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(95, now + 0.045);
-    gain.gain.setValueAtTime(0.22, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.value = 920;
-    filter.Q.value = 1.6;
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.masterGain);
-    osc.start(now);
-    osc.stop(now + 0.055);
-  }
-
-  public playBounce(bounceIndex = 0): void {
-    if (!this.isPlayable() || !this.ctx || !this.masterGain) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    const level = bounceIndex === 0 ? 0.34 : 0.19;
-    const pitch = bounceIndex === 0 ? 155 : 195;
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(pitch, now);
-    osc.frequency.exponentialRampToValueAtTime(52, now + 0.09);
-    gain.gain.setValueAtTime(level, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
-    osc.connect(gain);
-    gain.connect(this.masterGain);
-    osc.start(now);
-    osc.stop(now + 0.11);
-  }
-
-  public playPop(): void {
-    if (!this.isPlayable() || !this.ctx || !this.masterGain) return;
-    const now = this.ctx.currentTime;
-
-    // Short filtered noise burst
-    const bufferSize = Math.floor(this.ctx.sampleRate * 0.08);
-    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.22));
-    }
-    const noise = this.ctx.createBufferSource();
-    noise.buffer = buffer;
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(1400, now);
-    filter.frequency.exponentialRampToValueAtTime(420, now + 0.075);
-    filter.Q.value = 1.4;
-    const nGain = this.ctx.createGain();
-    nGain.gain.setValueAtTime(0.32, now);
-    nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
-    noise.connect(filter);
-    filter.connect(nGain);
-    nGain.connect(this.masterGain);
-    noise.start(now);
-
-    // Hollow capsule pop tone
-    const osc = this.ctx.createOscillator();
-    const oGain = this.ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(240, now);
-    osc.frequency.exponentialRampToValueAtTime(620, now + 0.06);
-    oGain.gain.setValueAtTime(0.24, now);
-    oGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
-    osc.connect(oGain);
-    oGain.connect(this.masterGain);
-    osc.start(now);
-    osc.stop(now + 0.08);
-  }
-
-  public playReveal(rarity: Rarity): void {
-    if (!this.isPlayable() || !this.ctx || !this.masterGain) return;
-    const now = this.ctx.currentTime;
-    // C5=523.25, E5=659.25, G5=783.99, B5=987.77, C6=1046.50, E6=1318.51
-    if (rarity === "common") {
-      this.playTone(523.25, now, 0.45, 0.24, "triangle");
-      return;
-    }
-    if (rarity === "rare") {
-      this.playTone(523.25, now, 0.38, 0.22, "triangle");
-      this.playTone(783.99, now + 0.13, 0.55, 0.25, "triangle");
-      return;
-    }
-    if (rarity === "epic") {
-      const notes = [523.25, 659.25, 783.99, 987.77];
-      notes.forEach((freq, idx) => {
-        const start = now + idx * 0.095;
-        this.playTone(freq, start, 0.55, 0.21, "triangle");
-        // Soft echo delay
-        this.playTone(freq, start + 0.24, 0.45, 0.08, "sine");
-      });
-      return;
-    }
-    // Legendary: arpeggio up to C6 & E6 + sustained chord + ~2s shimmer
-    const arp = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51];
-    arp.forEach((freq, idx) => {
-      this.playTone(freq, now + idx * 0.085, 0.8, 0.19, "triangle");
-    });
-    const chordStart = now + 0.32;
-    [523.25, 783.99, 1046.5, 1318.51].forEach((freq) => {
-      this.playTone(freq, chordStart, 1.9, 0.11, "sine");
-    });
-    // High harmonic shimmer over ~2s
-    [2093.0, 2637.02, 3135.96].forEach((freq, idx) => {
-      this.playTone(freq, chordStart + 0.1 + idx * 0.18, 1.4, 0.045, "sine");
-    });
-  }
-
-  private playTone(
+  /** One decaying partial. */
+  private partial(
     freq: number,
-    startTime: number,
+    start: number,
     duration: number,
-    peakGain: number,
-    type: OscillatorType,
+    peak: number,
+    output?: AudioNode,
   ): void {
     if (!this.ctx || !this.masterGain) return;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, startTime);
-    gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(peak, start + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
     osc.connect(gain);
+    gain.connect(output ?? this.masterGain);
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
+  }
+
+  /** Wooden knock: two inharmonic partials with a very short tail. */
+  private knock(freq: number, start: number, peak: number, output?: AudioNode): void {
+    this.partial(freq, start, 0.09, peak, output);
+    this.partial(freq * 2.76, start, 0.035, peak * 0.45, output);
+  }
+
+  /** Marimba-like note for the reveal. */
+  private marimba(freq: number, start: number, duration: number, peak: number): void {
+    this.partial(freq, start, duration, peak);
+    this.partial(freq * 4, start, duration * 0.18, peak * 0.3);
+  }
+
+  public playHover(): void {
+    if (!this.isPlayable() || !this.ctx) return;
+    this.knock(980, this.ctx.currentTime, 0.07);
+  }
+
+  public playKnobClick(stepIndex = 0): void {
+    if (!this.isPlayable() || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.knock(420 + stepIndex * 35, now, 0.32);
+    this.knock(610 + stepIndex * 35, now + 0.055, 0.18);
+  }
+
+  public playBounce(bounceIndex = 0): void {
+    if (!this.isPlayable() || !this.ctx) return;
+    this.knock(
+      bounceIndex === 0 ? 260 : 320,
+      this.ctx.currentTime,
+      bounceIndex === 0 ? 0.45 : 0.22,
+    );
+  }
+
+  /** Marble rolling on wood: filtered noise plus the clacks of the joints. */
+  public playRoll(duration: number): void {
+    if (!this.isPlayable() || !this.ctx || !this.masterGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const length = Math.floor(ctx.sampleRate * duration);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      const t = i / ctx.sampleRate;
+      const wobble = 0.65 + 0.35 * Math.sin(t * (14 + t * 5));
+      const envelope = Math.min(1, t * 5, (duration - t) * 5);
+      data[i] = (Math.random() * 2 - 1) * wobble * envelope;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(380, now);
+    filter.frequency.linearRampToValueAtTime(720, now + duration);
+    filter.Q.value = 1.1;
+    // Rolling noise and joint clacks share one bus, so skipping can silence both
+    const gain = ctx.createGain();
     gain.connect(this.masterGain);
-    osc.start(startTime);
-    osc.stop(startTime + duration + 0.02);
+    this.rollGain = gain;
+    const level = ctx.createGain();
+    level.gain.value = 0.2;
+    noise.connect(filter);
+    filter.connect(level);
+    level.connect(gain);
+    noise.start(now);
+    let t = 0.2;
+    let step = 0.42;
+    let i = 0;
+    while (t < duration - 0.15) {
+      this.knock(i % 2 ? 520 : 440, now + t, 0.12, gain);
+      t += step;
+      step = Math.max(0.2, step * 0.93);
+      i += 1;
+    }
+  }
+
+  public playPop(): void {
+    if (!this.isPlayable() || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.knock(300, now, 0.4);
+    this.knock(720, now + 0.045, 0.3);
+  }
+
+  public playReveal(rarity: Rarity): void {
+    if (!this.isPlayable() || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const notes: Record<Rarity, number[]> = {
+      common: [523.25],
+      rare: [523.25, 783.99],
+      epic: [523.25, 659.25, 783.99, 987.77],
+      legendary: [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51],
+    };
+    notes[rarity].forEach((freq, i) => this.marimba(freq, now + i * 0.11, 0.8, 0.26));
+    if (rarity === "legendary") {
+      [523.25, 783.99, 1046.5, 1318.51].forEach((f) => this.partial(f, now + 0.72, 1.9, 0.09));
+    }
   }
 }
 

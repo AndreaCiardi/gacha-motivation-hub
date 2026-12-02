@@ -1,78 +1,207 @@
-import {
-  Environment,
-  Html,
-  Lightformer,
-  OrbitControls,
-  PerspectiveCamera,
-} from "@react-three/drei";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Bloom, EffectComposer } from "@react-three/postprocessing";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Environment, Html, Lightformer } from "@react-three/drei";
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
 
 import { gachaAudio } from "@/gacha/audio";
 import { useGachaStore } from "@/gacha/store";
 import type { MachinePhase, Rarity } from "@/gacha/types";
-import { Capsule } from "./Capsule";
-import { GachaMachine, type MachineAnimRef } from "./GachaMachine";
+import { WoodMachine, type MachineAnimRef } from "./WoodMachine";
+import { BOWL_POS, buildMarblePath, RARITY_COLOR, TOWER_POS, TOWER_YAW } from "./woodData";
 
-const TRAY_POS = new THREE.Vector3(0, -1.16, 0.84);
-const CHUTE_POS = new THREE.Vector3(0, -1.08, 0.48);
-const DRAG_THRESHOLD_PX = 5;
+const MARBLE_RADIUS = 0.2;
+const BOWL_SCALE = 2.1;
+const REST = new THREE.Vector3(BOWL_POS.x, 0.56, BOWL_POS.z);
+const SHOWCASE = new THREE.Vector3(BOWL_POS.x, 1.3, BOWL_POS.z);
+const GEAR_TIME = 2;
+const ROLL_START = 1.5;
+const ROLL_TIME = 9.8;
+const SETTLE_TIME = 2;
+const PARTICLES = 46;
 
-interface SceneContentProps {
+interface SceneProps {
   reducedMotion: boolean;
   onFlash: (rarity: Rarity | null) => void;
-  onFirstFrame: () => void;
   theme?: "light" | "dark";
 }
 
-function steppedKnobAngle(tNorm: number): number {
-  // 4 stepped mechanical clicks across 0..1 -> 0..2PI
-  const steps = 4;
-  const scaled = Math.max(0, Math.min(1, tNorm)) * steps;
-  const idx = Math.floor(scaled);
-  const frac = scaled - idx;
-  const easedFrac = frac < 0.72 ? Math.pow(frac / 0.72, 2.2) : 1;
-  return ((Math.min(idx, steps - 1) + easedFrac) / steps) * Math.PI * 2;
+interface DragState {
+  azimuth: number;
+  startX: number;
+  startAzimuth: number;
+  active: boolean;
+  blocked: boolean;
 }
 
-function GroundContactShadow() {
-  const texture = useMemo(() => {
-    if (typeof document === "undefined") return null;
-    const size = 256;
-    const canvas = document.createElement("canvas");
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    const grad = ctx.createRadialGradient(size / 2, size / 2, size * 0.08, size / 2, size / 2, size * 0.48);
-    grad.addColorStop(0, "rgba(20, 20, 20, 0.16)");
-    grad.addColorStop(0.55, "rgba(20, 20, 20, 0.07)");
-    grad.addColorStop(1, "rgba(20, 20, 20, 0)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, size, size);
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.needsUpdate = true;
-    return tex;
-  }, []);
+// Projected size of the whole composition, in scene units
+const SCENE_CENTER_X = 0.33;
+const SCENE_CENTER_Y = 2.19;
+const SCENE_HEIGHT = 5.3;
+
+/** Where the camera should look and how much it should see, for this window. */
+function frameScene(width: number, height: number, panelOpen: boolean) {
+  const narrow = width < 1024;
+  const top = narrow ? 140 : 48;
+  const bottom = 150;
+  const aspect = width / height;
+  const free = Math.max(160, height - top - bottom);
+  let halfHeight = Math.max((narrow ? 4.8 : 6.15) / aspect, (SCENE_HEIGHT * height) / (2 * free));
+  const centerPx = (top + height - bottom) / 2;
+  let x = narrow ? 0.55 : 0;
+
+  // Desktop with an open side panel: keep the whole track in the space left of it
+  if (panelOpen && !narrow) {
+    const room = width - 32 - (width - 64) / 3 - 32;
+    halfHeight = Math.max(halfHeight, (11.8 * height) / (2 * room));
+    x = SCENE_CENTER_X + (width / 2 - (16 + room / 2)) * ((2 * halfHeight) / height);
+  }
+
+  const y = SCENE_CENTER_Y - (height / 2 - centerPx) * ((2 * halfHeight) / height);
+  return { x, y, halfHeight };
+}
+
+/** Fixed three-quarter view: the user can orbit by 20 degrees on each side. */
+function CameraRig({
+  drag,
+  focusRef,
+}: {
+  drag: MutableRefObject<DragState>;
+  focusRef: MutableRefObject<number>;
+}) {
+  const { camera, size, gl } = useThree();
+  const panelOpen = useGachaStore((s) => s.collectionOpen || s.howItWorksOpen);
+  const current = useRef<{
+    azimuth: number;
+    focus: number;
+    x: number;
+    y: number;
+    halfHeight: number;
+  } | null>(null);
 
   useEffect(() => {
-    return () => {
-      texture?.dispose();
+    const el = gl.domElement;
+    const down = (e: PointerEvent) => {
+      const d = drag.current;
+      if (d.blocked) return;
+      d.active = true;
+      d.startX = e.clientX;
+      d.startAzimuth = d.azimuth;
     };
-  }, [texture]);
+    const move = (e: PointerEvent) => {
+      const d = drag.current;
+      if (!d.active) return;
+      const limit = (20 * Math.PI) / 180;
+      d.azimuth = THREE.MathUtils.clamp(
+        d.startAzimuth - (e.clientX - d.startX) * 0.0025,
+        -limit,
+        limit,
+      );
+    };
+    const up = () => {
+      drag.current.active = false;
+      drag.current.blocked = false;
+    };
+    el.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    return () => {
+      el.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+  }, [drag, gl]);
 
-  if (!texture) return null;
+  useFrame((_, delta) => {
+    const cam = camera as THREE.PerspectiveCamera;
+    const goal = frameScene(size.width, size.height, panelOpen);
+    const c = (current.current ??= { azimuth: 0, focus: 0, ...goal });
+    const k = 1 - Math.exp(-5 * Math.min(delta, 0.05));
+    c.azimuth += (drag.current.azimuth - c.azimuth) * k;
+    c.focus += (focusRef.current - c.focus) * k * 0.6;
+    c.x += (goal.x - c.x) * k;
+    c.y += (goal.y - c.y) * k;
+    c.halfHeight += (goal.halfHeight - c.halfHeight) * k;
+
+    const fov = THREE.MathUtils.radToDeg(2 * Math.atan(c.halfHeight / 26));
+    if (Math.abs(cam.fov - fov) > 0.001) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    }
+    const elevation = (13 * Math.PI) / 180;
+    const distance = 26 - Math.abs(c.focus) * 0.5;
+    const target = new THREE.Vector3(c.x + c.focus, c.y, 0);
+    cam.position.set(
+      target.x + Math.sin(c.azimuth) * Math.cos(elevation) * distance,
+      target.y + Math.sin(elevation) * distance,
+      target.z + Math.cos(c.azimuth) * Math.cos(elevation) * distance,
+    );
+    cam.lookAt(target);
+  });
+  return null;
+}
+
+function Studio({ dark }: { dark: boolean }) {
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.46, 0.08]}>
-      <planeGeometry args={[4.4, 3.4]} />
-      <meshBasicMaterial map={texture} transparent depthWrite={false} />
-    </mesh>
+    <>
+      <hemisphereLight args={dark ? ["#C4D2F5", "#4A4F66", 0.95] : ["#FFF8EE", "#BFAE98", 0.9]} />
+      <directionalLight
+        position={[-8, 10, 7]}
+        color="#FFEBD0"
+        intensity={dark ? 2.3 : 2.1}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-9}
+        shadow-camera-right={9}
+        shadow-camera-top={8}
+        shadow-camera-bottom={-6}
+        shadow-radius={5}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.02}
+      />
+      <directionalLight
+        position={[8, 4, 6]}
+        color={dark ? "#8FA8E8" : "#E6EEFF"}
+        intensity={dark ? 0.7 : 0.5}
+      />
+      {/* Cool rim light, so the wood does not melt into the night background */}
+      {dark && <directionalLight position={[3, 6, -8]} color="#9DB4FF" intensity={1.4} />}
+      <Environment resolution={256} environmentIntensity={dark ? 0.35 : 0.45}>
+        <Lightformer
+          intensity={3}
+          position={[-6, 5, 4]}
+          rotation={[0, Math.PI / 3, 0]}
+          scale={[6, 6, 1]}
+          color="#FFF1DE"
+        />
+        <Lightformer
+          intensity={1.2}
+          position={[7, 2, 3]}
+          rotation={[0, -Math.PI / 3, 0]}
+          scale={[5, 5, 1]}
+          color="#EAF0FF"
+        />
+        <Lightformer
+          intensity={1.5}
+          position={[0, 8, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          scale={[8, 8, 1]}
+        />
+      </Environment>
+      {/* Invisible floor that only receives the shadows */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[60, 30]} />
+        <shadowMaterial transparent opacity={dark ? 0.45 : 0.13} />
+      </mesh>
+    </>
   );
 }
 
-function SceneContent({ reducedMotion, onFlash, onFirstFrame, theme = "light" }: SceneContentProps) {
+function SceneContent({
+  reducedMotion,
+  onFlash,
+  onFirstFrame,
+  theme = "light",
+}: SceneProps & { onFirstFrame: () => void }) {
   const phase = useGachaStore((s) => s.phase);
   const activeQuote = useGachaStore((s) => s.activeQuote);
   const collectionLength = useGachaStore((s) => s.collection.length);
@@ -81,337 +210,294 @@ function SceneContent({ reducedMotion, onFlash, onFirstFrame, theme = "light" }:
   const startOpening = useGachaStore((s) => s.startOpening);
   const finishOpening = useGachaStore((s) => s.finishOpening);
 
-  const { camera, size } = useThree();
-  const readyFiredRef = useRef(false);
-
-  const animRef = useRef<MachineAnimRef>({
-    knobAngle: 0,
-    shakeAmount: 0,
-    shakeTime: 0,
-    flapAngle: 0,
+  const path = useMemo(() => buildMarblePath(), []);
+  const anim = useRef<MachineAnimRef>({ gearAngle: 0, shake: 0 });
+  const drag = useRef<DragState>({
+    azimuth: 0,
+    startX: 0,
+    startAzimuth: 0,
+    active: false,
+    blocked: false,
   });
+  const focus = useRef(0);
+  const marble = useRef<THREE.Group>(null);
+  const top = useRef<THREE.Group>(null);
+  const bottom = useRef<THREE.Group>(null);
+  const particles = useRef<THREE.InstancedMesh>(null);
+  const elapsed = useRef(0);
+  const lastPhase = useRef<MachinePhase | null>(null);
+  const flags = useRef({ step: -1, rolled: false, bounce: 0, popped: false, ready: false });
+  const burst = useRef(10);
+  const [gearHovered, setGearHovered] = useState(false);
 
-  const capsuleGroupRef = useRef<THREE.Group>(null);
-  const openProgressRef = useRef(0);
-  const phaseElapsedRef = useRef(0);
-  const lastPhaseRef = useRef<MachinePhase>(phase);
-  const clickStepFiredRef = useRef(-1);
-  const bounceFiredRef = useRef(0);
-  const popFiredRef = useRef(false);
-  const capsulePointerStartRef = useRef<{ x: number; y: number } | null>(null);
-  const [capsuleHovered, setCapsuleHovered] = useState(false);
+  const color = activeQuote ? RARITY_COLOR[activeQuote.rarity] : RARITY_COLOR.common;
+  const metal = activeQuote?.rarity === "legendary" ? 0.9 : 0;
 
-  // Scratch vectors to avoid per-frame allocations
-  const targetFrontPos = useRef(new THREE.Vector3());
-  const camDir = useRef(new THREE.Vector3());
+  const seeds = useMemo(
+    () =>
+      Array.from({ length: PARTICLES }, (_, i) => ({
+        angle: i * 2.39996,
+        speed: 0.9 + ((i * 37) % 17) / 14,
+        lift: 1.2 + ((i * 53) % 23) / 12,
+        size: 0.025 + ((i * 29) % 11) / 300,
+      })),
+    [],
+  );
+  const dummy = useMemo(() => new THREE.Object3D(), []);
 
-  // Adjust camera distance slightly on narrow viewports so full machine stays framed
   useEffect(() => {
-    const isNarrow = size.width < 1024;
-    const desiredZ = isNarrow ? 13.0 : 9.8;
-    const desiredY = isNarrow ? 1.55 : 1.4;
-    camera.position.set(0, desiredY, desiredZ);
-    camera.lookAt(0, 0.02, 0);
-  }, [camera, size.width]);
-
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    if (capsuleHovered && phase === "capsuleReady") {
-      document.body.style.cursor = "pointer";
-      return () => {
-        document.body.style.cursor = "auto";
-      };
-    }
-    return undefined;
-  }, [capsuleHovered, phase]);
+    if (!gearHovered || phase !== "available") return;
+    document.body.style.cursor = "pointer";
+    return () => {
+      document.body.style.cursor = "auto";
+    };
+  }, [gearHovered, phase]);
 
   useFrame((state, delta) => {
-    if (!readyFiredRef.current) {
-      readyFiredRef.current = true;
+    const f = flags.current;
+    if (!f.ready) {
+      f.ready = true;
       onFirstFrame();
     }
-
     const dt = Math.min(delta, 0.05);
+    if (lastPhase.current !== phase) {
+      if (lastPhase.current === "dispensing") gachaAudio.stopRoll();
+      lastPhase.current = phase;
+      elapsed.current = 0;
+      f.step = -1;
+      f.rolled = false;
+      f.bounce = 0;
+      f.popped = false;
+      anim.current.shake = 0;
+      if (phase !== "opening" && phase !== "revealed") onFlash(null);
+    }
+    elapsed.current += dt;
+    const t = elapsed.current * (reducedMotion && phase === "dispensing" ? 10 : 1);
+    focus.current = 0;
 
-    if (lastPhaseRef.current !== phase) {
-      lastPhaseRef.current = phase;
-      phaseElapsedRef.current = 0;
-      clickStepFiredRef.current = -1;
-      bounceFiredRef.current = 0;
-      popFiredRef.current = false;
-      if (phase === "available" || phase === "used" || phase === "allCollected") {
-        animRef.current.knobAngle = 0;
-        animRef.current.shakeAmount = 0;
-        animRef.current.flapAngle = 0;
-        openProgressRef.current = 0;
-        onFlash(null);
+    const m = marble.current;
+    const upper = top.current;
+    const lower = bottom.current;
+    if (!m || !upper || !lower) return;
+
+    const closed = () => {
+      upper.position.set(0, 0, 0);
+      upper.rotation.set(0, 0, 0);
+      lower.rotation.set(0, 0, 0);
+    };
+    const opened = (k: number) => {
+      upper.position.set(0.36 * k, 0.2 * k, -0.04 * k);
+      upper.rotation.set(0, 0, -1.9 * k);
+      lower.rotation.set(0.25 * k, 0, 0.3 * k);
+    };
+
+    // Particle burst after the capsule pops
+    burst.current += dt;
+    const p = particles.current;
+    if (p) {
+      const life = burst.current;
+      p.visible = life < 1.8 && !reducedMotion;
+      if (p.visible) {
+        seeds.forEach((s, i) => {
+          dummy.position.set(
+            SHOWCASE.x + Math.cos(s.angle) * s.speed * life,
+            SHOWCASE.y + s.lift * life - 1.6 * life * life,
+            SHOWCASE.z + Math.sin(s.angle) * s.speed * life * 0.5,
+          );
+          dummy.scale.setScalar(s.size * Math.max(0, 1 - life / 1.8));
+          dummy.updateMatrix();
+          p.setMatrixAt(i, dummy.matrix);
+        });
+        p.instanceMatrix.needsUpdate = true;
       }
     }
 
-    phaseElapsedRef.current += dt;
-    const elapsed = phaseElapsedRef.current;
-    const anim = animRef.current;
-
-    if (phase === "dispensing") {
-      const speedMult = reducedMotion ? 3.2 : 1;
-      const t = elapsed * speedMult;
-
-      // 0..0.9s: Knob rotates 360° in 4 snaps
-      if (t <= 0.9) {
-        const norm = t / 0.9;
-        anim.knobAngle = steppedKnobAngle(norm);
-        const stepIdx = Math.min(3, Math.floor(norm * 4));
-        if (stepIdx > clickStepFiredRef.current) {
-          clickStepFiredRef.current = stepIdx;
-          gachaAudio.playKnobClick(stepIdx);
+    if (phase === "available" || phase === "loading") {
+      m.visible = false;
+      anim.current.gearAngle = gearHovered ? Math.sin(state.clock.elapsedTime * 6) * 0.08 : 0;
+    } else if (phase === "dispensing") {
+      if (t <= GEAR_TIME) {
+        const n = t / GEAR_TIME;
+        const step = Math.min(3, Math.floor(n * 4));
+        anim.current.gearAngle = ((step + Math.min(1, ((n * 4) % 1) / 0.7)) / 4) * Math.PI * 2;
+        if (step > f.step) {
+          f.step = step;
+          gachaAudio.playKnobClick(step);
         }
       } else {
-        anim.knobAngle = Math.PI * 2;
+        anim.current.gearAngle = Math.PI * 2;
       }
+      anim.current.shake = t > 0.35 && t < 1.2 ? 1 : 0;
 
-      // 0.4..1.0s (600ms): Capsules shake inside dome
-      if (t >= 0.4 && t <= 1.0) {
-        const shakeNorm = (t - 0.4) / 0.6;
-        anim.shakeAmount = Math.sin(shakeNorm * Math.PI);
-        anim.shakeTime = t;
+      if (t < ROLL_START) {
+        m.visible = false;
+      } else if (t < ROLL_START + ROLL_TIME) {
+        if (!f.rolled) {
+          f.rolled = true;
+          if (!reducedMotion) gachaAudio.playRoll(ROLL_TIME);
+        }
+        const n = (t - ROLL_START) / ROLL_TIME;
+        // Gentle acceleration down the spiral, braking just before the bowl
+        const u = THREE.MathUtils.clamp(0.55 * n + 0.45 * n * n * (3 - 2 * n), 0, 1);
+        m.visible = true;
+        closed();
+        path.getPointAt(u, m.position);
+        m.scale.setScalar(1);
+        m.rotation.set(u * 38, 0.4, -u * 29);
+        if (!reducedMotion) focus.current = m.position.x * 0.14;
       } else {
-        anim.shakeAmount = 0;
-      }
-
-      // 1.0..1.9s (900ms): Flap opens, capsule drops into tray with 2 bounces
-      if (t >= 1.0 && t <= 1.9) {
-        const dropNorm = (t - 1.0) / 0.9;
-        anim.flapAngle = dropNorm < 0.45 ? Math.sin((dropNorm / 0.45) * Math.PI) * 0.85 : 0;
-
-        if (capsuleGroupRef.current) {
-          const z = THREE.MathUtils.lerp(CHUTE_POS.z, TRAY_POS.z, Math.min(1, dropNorm * 1.4));
-          let y = TRAY_POS.y;
-          if (dropNorm < 0.46) {
-            const p = dropNorm / 0.46;
-            y = THREE.MathUtils.lerp(CHUTE_POS.y, TRAY_POS.y, p * p);
-          } else if (dropNorm < 0.76) {
-            if (bounceFiredRef.current < 1) {
-              bounceFiredRef.current = 1;
-              gachaAudio.playBounce(0);
-            }
-            const p = (dropNorm - 0.46) / 0.3;
-            y = TRAY_POS.y + Math.sin(p * Math.PI) * 0.24;
-          } else {
-            if (bounceFiredRef.current < 2) {
-              bounceFiredRef.current = 2;
-              gachaAudio.playBounce(1);
-            }
-            const p = (dropNorm - 0.76) / 0.24;
-            y = TRAY_POS.y + Math.sin(p * Math.PI) * 0.085;
-          }
-          capsuleGroupRef.current.visible = true;
-          capsuleGroupRef.current.position.set(0, y, z);
-          capsuleGroupRef.current.rotation.set(dropNorm * Math.PI * 1.6, dropNorm * 1.1, 0);
-          capsuleGroupRef.current.scale.setScalar(1);
+        const n = Math.min(1, (t - ROLL_START - ROLL_TIME) / SETTLE_TIME);
+        if (f.bounce < 1) {
+          f.bounce = 1;
+          gachaAudio.playBounce(0);
         }
-      } else if (t < 1.0 && capsuleGroupRef.current) {
-        capsuleGroupRef.current.visible = false;
-      } else if (t > 1.9) {
-        anim.flapAngle = 0;
-        if (capsuleGroupRef.current) {
-          capsuleGroupRef.current.visible = true;
-          capsuleGroupRef.current.position.copy(TRAY_POS);
-          capsuleGroupRef.current.rotation.set(0, 0.3, 0);
+        if (n > 0.6 && f.bounce < 2) {
+          f.bounce = 2;
+          gachaAudio.playBounce(1);
         }
-      }
-
-      if (t >= 1.95) {
-        finishDispense();
+        m.visible = true;
+        closed();
+        path.getPointAt(1, m.position).lerp(REST, n);
+        m.position.y += Math.abs(Math.sin(n * Math.PI * 2)) * 0.35 * (1 - n);
+        m.scale.setScalar(THREE.MathUtils.lerp(1, BOWL_SCALE, n));
+        m.rotation.set(0, 0.4, 0);
+        if (n >= 1) finishDispense();
       }
     } else if (phase === "capsuleReady") {
-      if (capsuleGroupRef.current) {
-        capsuleGroupRef.current.visible = true;
-        const pulse = reducedMotion ? 1 : 1 + Math.sin(state.clock.elapsedTime * 4.2) * 0.055;
-        capsuleGroupRef.current.position.set(
-          TRAY_POS.x,
-          TRAY_POS.y + (reducedMotion ? 0 : Math.abs(Math.sin(state.clock.elapsedTime * 2.1)) * 0.03),
-          TRAY_POS.z,
-        );
-        capsuleGroupRef.current.scale.setScalar(pulse);
-        capsuleGroupRef.current.rotation.y += dt * (reducedMotion ? 0 : 0.7);
-      }
+      m.visible = true;
+      closed();
+      m.position.copy(REST);
+      const pulse = reducedMotion ? 1 : 1 + Math.sin(state.clock.elapsedTime * 4) * 0.04;
+      m.scale.setScalar(BOWL_SCALE * pulse);
+      m.rotation.set(0, 0.4, 0);
     } else if (phase === "opening" && activeQuote) {
-      const isLegendary = activeQuote.rarity === "legendary";
-      const totalDur = reducedMotion ? 0.45 : isLegendary ? 2.2 : 1.2;
-      const norm = Math.min(1, elapsed / totalDur);
-
-      // Compute showcase point right in front of the active camera
-      camera.getWorldDirection(camDir.current);
-      targetFrontPos.current
-        .copy(camera.position)
-        .addScaledVector(camDir.current, 3.0)
-        .add(new THREE.Vector3(0, -0.05, 0));
-
-      if (capsuleGroupRef.current) {
-        capsuleGroupRef.current.visible = true;
-        const moveT = Math.min(1, norm / 0.38);
-        const easedMove = 1 - Math.pow(1 - moveT, 3);
-        capsuleGroupRef.current.position.lerpVectors(TRAY_POS, targetFrontPos.current, easedMove);
-        capsuleGroupRef.current.scale.setScalar(THREE.MathUtils.lerp(1, 1.85, easedMove));
-
-        // Tremble before opening (skipped under prefers-reduced-motion)
-        if (!reducedMotion && norm >= 0.35 && norm < 0.66) {
-          const shakeIntensity = ((norm - 0.35) / 0.31) * 0.06;
-          capsuleGroupRef.current.position.x += Math.sin(elapsed * 55) * shakeIntensity;
-          capsuleGroupRef.current.position.y += Math.cos(elapsed * 49) * shakeIntensity * 0.7;
+      const total = reducedMotion ? 0.45 : activeQuote.rarity === "legendary" ? 2.2 : 1.3;
+      const n = Math.min(1, elapsed.current / total);
+      const rise = 1 - Math.pow(1 - Math.min(1, n / 0.4), 3);
+      m.visible = true;
+      m.position.lerpVectors(REST, SHOWCASE, rise);
+      m.scale.setScalar(BOWL_SCALE * (1 + rise * 0.25));
+      if (!reducedMotion && n > 0.35 && n < 0.65)
+        m.position.x += Math.sin(elapsed.current * 55) * 0.05;
+      if (n >= 0.64) {
+        if (!f.popped) {
+          f.popped = true;
+          burst.current = 0;
+          gachaAudio.playPop();
+          if (!reducedMotion) onFlash(activeQuote.rarity);
         }
-
-        capsuleGroupRef.current.lookAt(camera.position);
-
-        if (norm >= 0.64) {
-          if (!popFiredRef.current) {
-            popFiredRef.current = true;
-            gachaAudio.playPop();
-            if (!reducedMotion) {
-              onFlash(activeQuote.rarity);
-            }
-          }
-          const openT = Math.min(1, (norm - 0.64) / 0.28);
-          openProgressRef.current = 1 - Math.pow(1 - openT, 3);
-        }
+        opened(1 - Math.pow(1 - Math.min(1, (n - 0.64) / 0.3), 3));
       }
-
-      if (norm >= 1) {
-        openProgressRef.current = 1;
+      if (n >= 1) {
         onFlash(null);
         finishOpening();
       }
-    } else if (phase === "revealed" && activeQuote && capsuleGroupRef.current) {
-      capsuleGroupRef.current.visible = true;
-      openProgressRef.current = 1;
-      camera.getWorldDirection(camDir.current);
-      targetFrontPos.current
-        .copy(camera.position)
-        .addScaledVector(camDir.current, 3.3)
-        .add(new THREE.Vector3(0, 0.35, 0));
-      capsuleGroupRef.current.position.lerp(targetFrontPos.current, 1 - Math.exp(-6 * dt));
-      capsuleGroupRef.current.scale.setScalar(1.6);
-      capsuleGroupRef.current.lookAt(camera.position);
-    } else if (capsuleGroupRef.current) {
-      capsuleGroupRef.current.visible = false;
+    } else if (activeQuote) {
+      // revealed, used, allCollected: the opened capsule rests in the bowl
+      m.visible = true;
+      m.position.lerp(REST, 1 - Math.exp(-6 * dt));
+      m.scale.setScalar(THREE.MathUtils.damp(m.scale.x, BOWL_SCALE, 6, dt));
+      m.rotation.set(0, 0, 0);
+      opened(1);
+    } else {
+      m.visible = false;
     }
   });
 
-  const showCapsule =
-    activeQuote !== null &&
-    (phase === "dispensing" ||
-      phase === "capsuleReady" ||
-      phase === "opening" ||
-      phase === "revealed");
+  const canTurn = phase === "available";
 
-  const showRarityEffects =
-    activeQuote !== null && (phase === "opening" || phase === "revealed");
-
-  const enableBloom =
-    !reducedMotion &&
-    activeQuote !== null &&
-    (activeQuote.rarity === "epic" || activeQuote.rarity === "legendary") &&
-    (phase === "opening" || phase === "revealed");
-
-  const handleCapsulePointerDown = (e: {
-    clientX: number;
-    clientY: number;
-    stopPropagation: () => void;
-  }) => {
-    if (phase !== "capsuleReady") return;
+  // Pressing the gear and releasing (a click, or a circular drag) turns the crank.
+  const onGearDown = (e: ThreeEvent<PointerEvent>) => {
+    if (!canTurn) return;
     e.stopPropagation();
-    capsulePointerStartRef.current = { x: e.clientX, y: e.clientY };
+    drag.current.blocked = true;
+    drag.current.active = false;
+    const release = (event: PointerEvent) => {
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+      if (event.type === "pointerup") startDispense();
+    };
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
   };
-
-  const handleCapsulePointerUp = (e: {
-    clientX: number;
-    clientY: number;
-    stopPropagation: () => void;
-  }) => {
-    if (phase !== "capsuleReady" || !capsulePointerStartRef.current) return;
-    e.stopPropagation();
-    const dx = e.clientX - capsulePointerStartRef.current.x;
-    const dy = e.clientY - capsulePointerStartRef.current.y;
-    capsulePointerStartRef.current = null;
-    if (Math.hypot(dx, dy) <= DRAG_THRESHOLD_PX) {
-      startOpening();
-    }
-  };
-
-  const showFirstVisitHint = phase === "available" && collectionLength === 0;
 
   return (
     <>
-      <PerspectiveCamera makeDefault position={[0, 1.4, 9.8]} fov={30} near={0.1} far={50} />
+      <CameraRig drag={drag} focusRef={focus} />
+      <Studio dark={theme === "dark"} />
+      <WoodMachine animRef={anim} />
 
-      <OrbitControls
-        makeDefault
-        target={[0, 0.02, 0]}
-        enableZoom={false}
-        enablePan={false}
-        enableDamping
-        dampingFactor={0.07}
-        minAzimuthAngle={(-35 * Math.PI) / 180}
-        maxAzimuthAngle={(35 * Math.PI) / 180}
-        minPolarAngle={(70 * Math.PI) / 180}
-        maxPolarAngle={(95 * Math.PI) / 180}
-      />
-
-      {/* Balanced studio lighting with local Lightformer Environment (no CDN HDRI) */}
-      <ambientLight intensity={0.78} />
-      <directionalLight position={[4.5, 7.5, 5.5]} intensity={1.15} castShadow shadow-mapSize={[1024, 1024]} />
-      <directionalLight position={[-4, 3, -3]} intensity={0.35} />
-
-      <Environment resolution={128}>
-        <Lightformer intensity={1.8} position={[0, 6, 2]} rotation-x={Math.PI / 2} scale={[10, 10, 1]} color="#FFFDF8" />
-        <Lightformer intensity={1.1} position={[-6, 2, 2]} rotation-y={Math.PI / 2} scale={[8, 4, 1]} color="#F4F2ED" />
-        <Lightformer intensity={1.0} position={[6, 3, 2]} rotation-y={-Math.PI / 2} scale={[8, 4, 1]} color="#FFFFFF" />
-      </Environment>
-
-      <GachaMachine
-        theme={theme}
-        animRef={animRef}
-        knobEnabled={phase === "available"}
-        reducedMotion={reducedMotion}
-        onKnobActivate={startDispense}
-      />
-
-      {/* Contextual first-visit hint anchored near the knob */}
-      {showFirstVisitHint && (
-        <Html position={[-0.08, 0.04, 0.82]} center zIndexRange={[10, 0]}>
-          <div className="pointer-events-none flex items-center gap-2 whitespace-nowrap border border-border bg-surface px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-foreground">
-            <span>Gira la manopola</span>
-            <span aria-hidden="true">↓</span>
-          </div>
-        </Html>
-      )}
-
-      {/* Active dispensed / opening capsule */}
-      <group ref={capsuleGroupRef} visible={showCapsule} position={[TRAY_POS.x, TRAY_POS.y, TRAY_POS.z]}>
-        {activeQuote && (
-          <Capsule
-            rarity={activeQuote.rarity}
-            radius={0.19}
-            openProgressRef={openProgressRef}
-            showEffects={showRarityEffects}
-            reducedMotion={reducedMotion}
-            outlineThickness={capsuleHovered && phase === "capsuleReady" ? 1.8 : 1.0}
-            onPointerDown={handleCapsulePointerDown}
-            onPointerUp={handleCapsulePointerUp}
-            onPointerOver={() => {
-              if (phase === "capsuleReady") {
-                setCapsuleHovered(true);
-                gachaAudio.playHover();
-              }
-            }}
-            onPointerOut={() => {
-              setCapsuleHovered(false);
-              capsulePointerStartRef.current = null;
-            }}
-          />
+      {/* Generous invisible hit area over the crank */}
+      <group position={TOWER_POS} rotation={[0, TOWER_YAW, 0]}>
+        <mesh
+          position={[-0.2, 0.85, 1.4]}
+          onPointerDown={onGearDown}
+          onPointerOver={() => {
+            if (!canTurn) return;
+            setGearHovered(true);
+            gachaAudio.playHover();
+          }}
+          onPointerOut={() => setGearHovered(false)}
+        >
+          <sphereGeometry args={[0.75, 16, 12]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+        {canTurn && collectionLength === 0 && (
+          <Html position={[-0.45, 1.5, 1.3]} center zIndexRange={[10, 0]}>
+            <div className="pointer-events-none flex items-center gap-2 whitespace-nowrap border border-border bg-surface px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-foreground">
+              <span>Gira l'ingranaggio</span>
+              <span aria-hidden="true">↓</span>
+            </div>
+          </Html>
         )}
-        {phase === "capsuleReady" && (
-          <Html position={[0, 0.36, 0]} center zIndexRange={[10, 0]}>
+      </group>
+
+      {/* The marble of the day: two wooden halves */}
+      <group
+        ref={marble}
+        visible={false}
+        onClick={(e) => {
+          if (phase !== "capsuleReady" || e.delta > 5) return;
+          e.stopPropagation();
+          startOpening();
+        }}
+        onPointerOver={() => {
+          if (phase !== "capsuleReady") return;
+          document.body.style.cursor = "pointer";
+          gachaAudio.playHover();
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = "auto";
+        }}
+      >
+        {[
+          { ref: bottom, start: Math.PI / 2 },
+          { ref: top, start: 0 },
+        ].map((half, i) => (
+          <group key={i} ref={half.ref}>
+            <mesh castShadow>
+              <sphereGeometry
+                args={[MARBLE_RADIUS, 48, 24, 0, Math.PI * 2, half.start, Math.PI / 2]}
+              />
+              <meshPhysicalMaterial
+                color={color}
+                metalness={metal}
+                roughness={0.22}
+                clearcoat={1}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[MARBLE_RADIUS, 0.009, 10, 64]} />
+              <meshStandardMaterial color="#C8935A" roughness={0.5} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
+      {phase === "capsuleReady" && (
+        <Html position={[REST.x, REST.y + 0.75, REST.z]} center zIndexRange={[10, 0]}>
+          <div className="hidden lg:block">
             <button
               type="button"
               onClick={startOpening}
@@ -419,37 +505,27 @@ function SceneContent({ reducedMotion, onFlash, onFirstFrame, theme = "light" }:
             >
               Clicca per aprire
             </button>
-          </Html>
-        )}
-      </group>
-
-      {/* Soft architectural ground contact shadow */}
-      <GroundContactShadow />
-
-      {/* Bloom active ONLY for Epic & Legendary during opening/reveal */}
-      {enableBloom && (
-        <EffectComposer multisampling={0}>
-          <Bloom
-            mipmapBlur
-            luminanceThreshold={1.0}
-            intensity={activeQuote.rarity === "legendary" ? 0.65 : 0.38}
-          />
-        </EffectComposer>
+          </div>
+        </Html>
       )}
+
+      <instancedMesh
+        ref={particles}
+        args={[undefined, undefined, PARTICLES]}
+        visible={false}
+        frustumCulled={false}
+      >
+        <sphereGeometry args={[1, 10, 8]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.6} />
+      </instancedMesh>
     </>
   );
 }
 
-export interface GachaSceneProps {
-  reducedMotion: boolean;
-  onFlash: (rarity: Rarity | null) => void;
-  theme?: "light" | "dark";
-}
-
-export default function GachaScene({ reducedMotion, onFlash, theme = "light" }: GachaSceneProps) {
+export default function GachaScene({ reducedMotion, onFlash, theme = "light" }: SceneProps) {
   const markSceneReady = useGachaStore((s) => s.markSceneReady);
   const [tabVisible, setTabVisible] = useState(true);
-  const [domReady, setDomReady] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const onVisibility = () => setTabVisible(!document.hidden);
@@ -457,27 +533,31 @@ export default function GachaScene({ reducedMotion, onFlash, theme = "light" }: 
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
-  const handleFirstFrame = () => {
-    setDomReady(true);
-    markSceneReady();
-  };
-
   return (
     <div
-      className="fixed inset-0 h-full w-full"
-      data-scene-ready={domReady ? "true" : undefined}
+      className="fixed inset-0 h-full w-full touch-none"
+      data-scene-ready={ready ? "true" : undefined}
     >
       <Canvas
-        shadows
-        dpr={[1, 2]}
+        shadows={{ type: THREE.PCFShadowMap }}
+        dpr={[1, 1.75]}
         frameloop={tabVisible ? "always" : "demand"}
-        gl={{ antialias: true, powerPreference: "high-performance", alpha: true }}
+        camera={{ fov: 16, near: 1, far: 80, position: [0, 8, 26] }}
+        gl={{
+          antialias: true,
+          powerPreference: "high-performance",
+          toneMapping: THREE.NeutralToneMapping,
+          alpha: true,
+        }}
       >
         <SceneContent
           theme={theme}
           reducedMotion={reducedMotion}
           onFlash={onFlash}
-          onFirstFrame={handleFirstFrame}
+          onFirstFrame={() => {
+            setReady(true);
+            markSceneReady();
+          }}
         />
       </Canvas>
     </div>

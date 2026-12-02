@@ -81,12 +81,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "CAPSULA — Macchinetta Gacha Motivazionale" },
       {
         name: "description",
-        content: "Gira la manopola una volta al giorno, apri una pallina 3D e colleziona 60 frasi motivazionali.",
+        content: "Gira l'ingranaggio una volta al giorno, apri una pallina 3D e colleziona 60 frasi motivazionali.",
       },
       { property: "og:title", content: "CAPSULA — Macchinetta Gacha Motivazionale" },
       {
         property: "og:description",
-        content: "Gira la manopola una volta al giorno, apri una pallina 3D e colleziona 60 frasi motivazionali.",
+        content: "Gira l'ingranaggio una volta al giorno, apri una pallina 3D e colleziona 60 frasi motivazionali.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

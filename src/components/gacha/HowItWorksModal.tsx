@@ -13,12 +13,12 @@ const STEPS = [
   {
     num: "01",
     title: "Gira",
-    desc: "Clicca la manopola sulla macchinetta o usa il pulsante in basso. Hai una pallina disponibile ogni giorno.",
+    desc: "Clicca l'ingranaggio sulla torre o usa il pulsante in basso. Hai una pallina disponibile ogni giorno.",
   },
   {
     num: "02",
     title: "Apri",
-    desc: "Quando la pallina cade nella vaschetta, cliccala per aprirla e scoprire la frase motivazionale del giorno.",
+    desc: "La pallina scende lungo la pista. Quando arriva nella ciotola, cliccala per aprirla e scoprire la frase del giorno.",
   },
   {
     num: "03",

@@ -74,6 +74,7 @@ export function GachaApp() {
   const hydrateFromStorage = useGachaStore((s) => s.hydrateFromStorage);
   const applyExternalSync = useGachaStore((s) => s.applyExternalSync);
   const startDispense = useGachaStore((s) => s.startDispense);
+  const finishDispense = useGachaStore((s) => s.finishDispense);
   const startOpening = useGachaStore((s) => s.startOpening);
   const closeRevealCard = useGachaStore((s) => s.closeRevealCard);
   const openTodayQuote = useGachaStore((s) => s.openTodayQuote);
@@ -182,14 +183,14 @@ export function GachaApp() {
     if (phase === "available") {
       return (
         <button type="button" onClick={startDispense} className="gacha-btn-primary">
-          Gira la manopola
+          Gira l'ingranaggio
         </button>
       );
     }
     if (phase === "dispensing") {
       return (
-        <button type="button" disabled className="gacha-btn-primary">
-          Pallina in arrivo...
+        <button type="button" onClick={finishDispense} className="gacha-btn">
+          Salta il percorso
         </button>
       );
     }
@@ -271,7 +272,7 @@ export function GachaApp() {
         {/* Top Bar */}
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="pointer-events-auto max-w-xs">
-            <h1 className="sr-only">CAPSULA — macchinetta gacha motivazionale</h1>
+            <h1 className="sr-only">CAPSULA — pista delle biglie motivazionali</h1>
             <p className="text-xs leading-snug text-muted-foreground sm:text-sm">
               Una frase motivazionale al giorno collezionabile.
             </p>

@@ -16,27 +16,26 @@ export function LoadingOverlay() {
       role="status"
       aria-label="Caricamento macchinetta 3D"
     >
-      {/* Minimal linear outline silhouette of the gacha machine */}
+      {/* Minimal linear outline silhouette of the marble run */}
       <svg
-        width="120"
+        width="176"
         height="176"
-        viewBox="0 0 120 176"
+        viewBox="0 0 176 176"
         fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
         aria-hidden="true"
         className="text-foreground"
       >
-        <rect x="8" y="8" width="104" height="10" stroke="currentColor" strokeWidth="1.25" />
-        <rect x="16" y="18" width="88" height="72" stroke="currentColor" strokeWidth="1.25" />
-        <circle cx="42" cy="72" r="10" stroke="currentColor" strokeWidth="1" />
-        <circle cx="62" cy="74" r="10" stroke="currentColor" strokeWidth="1" />
-        <circle cx="80" cy="71" r="10" stroke="currentColor" strokeWidth="1" />
-        <circle cx="52" cy="56" r="10" stroke="currentColor" strokeWidth="1" />
-        <circle cx="72" cy="55" r="10" stroke="currentColor" strokeWidth="1" />
-        <rect x="10" y="90" width="100" height="78" stroke="currentColor" strokeWidth="1.25" />
-        <circle cx="54" cy="118" r="13" stroke="currentColor" strokeWidth="1.25" />
-        <line x1="44" y1="118" x2="64" y2="118" stroke="currentColor" strokeWidth="1.25" />
-        <rect x="82" y="106" width="16" height="22" stroke="currentColor" strokeWidth="1" />
-        <rect x="40" y="142" width="40" height="20" stroke="currentColor" strokeWidth="1.25" />
+        <rect x="24" y="12" width="56" height="34" />
+        <circle cx="40" cy="36" r="8" />
+        <circle cx="58" cy="36" r="8" />
+        <circle cx="50" cy="22" r="8" />
+        <path d="M12 46h80M18 46v112M86 46v112M8 158h88v10H8z" />
+        <path d="M24 62c50 4 56 18 6 26 46 4 52 18 4 28 30 2 44 12 36 26" />
+        <circle cx="62" cy="142" r="12" />
+        <path d="M74 142c16-6 20 14 36 8s16 6 26 6" />
+        <path d="M134 150h34c-2 14-10 18-17 18s-15-4-17-18z" />
       </svg>
 
       <div className="mt-6 w-48">
